@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contest System Test Client</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .section { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+        .hidden { display: none; }
+        button { cursor: pointer; padding: 5px 10px; }
+        input, select { padding: 5px; margin: 5px 0; }
+        .error { color: red; }
+        .success { color: green; }
+        pre { background: #f4f4f4; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Contest System Test Client</h1>
+    
+    <!-- Auth Section -->
+    <div id="auth-section" class="section">
+        <h2>Login / Register</h2>
+        <div id="auth-error" class="error"></div>
+        <input type="text" id="username" placeholder="Username">
+        <input type="email" id="email" placeholder="Email (for register)">
+        <input type="password" id="password" placeholder="Password">
+        <br>
+        <button onclick="login()">Login</button>
+        <button onclick="register()">Register</button>
+    </div>
+
+    <!-- Dashboard Section -->
+    <div id="dashboard-section" class="section hidden">
+        <h2>Dashboard</h2>
+        <p>Welcome, <span id="user-display"></span>! <button onclick="logout()">Logout</button></p>
+        
+        <h3>Available Contests</h3>
+        <button onclick="loadContests()">Refresh List</button>
+        <div id="contests-list"></div>
+
+        <h3>My History</h3>
+        <button onclick="loadHistory()">Load History</button>
+        <div id="history-list"></div>
+        
+        <h3>My Prizes</h3>
+        <button onclick="loadPrizes()">Load Prizes</button>
+        <div id="prizes-list"></div>
+    </div>
+
+    <!-- Contest View -->
+    <div id="contest-view" class="section hidden">
+        <h2>Contest: <span id="contest-title"></span></h2>
+        <button onclick="showDashboard()">Back to Dashboard</button>
+        <div id="questions-container"></div>
+        <br>
+        <button onclick="submitContest()" id="submit-btn">Submit Answers</button>
+    </div>
+
+    <!-- Leaderboard View -->
+    <div id="leaderboard-view" class="section hidden">
+        <h2>Leaderboard</h2>
+        <button onclick="showDashboard()">Back to Dashboard</button>
+        <div id="leaderboard-list"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:1337/api';
+        let jwt = localStorage.getItem('jwt');
+        let user = JSON.parse(localStorage.getItem('user'));
+        let currentContestId = null;
+
+        // Init
+        if (jwt) {
+            showDashboard();
+        }
+
+        // Auth Functions
+        async function login() {
+            const identifier = document.getElementById('username').value; // Using username field for identifier
+            const password = document.getElementById('password').value;
+            
+            try {
+                const res = await fetch(`${API_URL}/auth/local`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identifier, password })
+                });
+                const data = await res.json();
+                
+                if (data.error) throw data.error;
+                
+                handleAuthSuccess(data);
+            } catch (err) {
+                showError(err.message);
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const res = await fetch(`${API_URL}/auth/local/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+                const data = await res.json();
+                
+                if (data.error) throw data.error;
+                
+                handleAuthSuccess(data);
+            } catch (err) {
+                showError(err.message);
+            }
+        }
+
+        function handleAuthSuccess(data) {
+            jwt = data.jwt;
+            user = data.user;
+            localStorage.setItem('jwt', jwt);
+            localStorage.setItem('user', JSON.stringify(user));
+            document.getElementById('auth-error').innerText = '';
+            showDashboard();
+        }
+
+        function logout() {
+            jwt = null;
+            user = null;
+            localStorage.clear();
+            document.getElementById('auth-section').classList.remove('hidden');
+            document.getElementById('dashboard-section').classList.add('hidden');
+            document.getElementById('contest-view').classList.add('hidden');
+            document.getElementById('leaderboard-view').classList.add('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('dashboard-section').classList.remove('hidden');
+            document.getElementById('contest-view').classList.add('hidden');
+            document.getElementById('leaderboard-view').classList.add('hidden');
+            document.getElementById('user-display').innerText = user.username;
+            loadContests();
+        }
+
+        function showError(msg) {
+            document.getElementById('auth-error').innerText = msg;
+        }
+
+        // Data Functions
+        async function loadContests() {
+            const res = await fetch(`${API_URL}/contests?populate=*`, {
+                headers: { 'Authorization': `Bearer ${jwt}` }
+            });
+            const data = await res.json();
+            
+            const list = document.getElementById('contests-list');
+            list.innerHTML = '';
+            
+            if (data.data) {
+                data.data.forEach(contest => {
+                    const div = document.createElement('div');
+                    div.style.border = '1px solid #eee';
+                    div.style.padding = '10px';
+                    div.style.margin = '5px 0';
+                    div.innerHTML = `
+                        <strong>${contest.name}</strong> (${contest.accessLevel})<br>
+                        ${contest.description || ''}<br>
+                        <button onclick="joinContest(${contest.id})">Join & Play</button>
+                        <button onclick="viewLeaderboard(${contest.id})">Leaderboard</button>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+        }
+
+        async function joinContest(id) {
+            try {
+                // Try to join
+                const joinRes = await fetch(`${API_URL}/contests/${id}/join`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${jwt}` }
+                });
+                const joinData = await joinRes.json();
+                
+                // If already joined or success, load contest details
+                if (joinRes.ok || joinData.error?.message?.includes('already joined')) {
+                    loadContestDetails(id);
+                } else {
+                    alert(joinData.error.message);
+                }
+            } catch (err) {
+                alert('Error joining contest');
+            }
+        }
+
+        async function loadContestDetails(id) {
+            currentContestId = id;
+            const res = await fetch(`${API_URL}/contests/${id}?populate=questions`, {
+                headers: { 'Authorization': `Bearer ${jwt}` }
+            });
+            const data = await res.json();
+            const contest = data.data; // Strapi v5 structure might differ, assuming v4 style for now based on controller
+            
+            document.getElementById('dashboard-section').classList.add('hidden');
+            document.getElementById('contest-view').classList.remove('hidden');
+            document.getElementById('contest-title').innerText = contest.name;
+            
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+            
+            if (contest.questions) {
+                contest.questions.forEach((q, index) => {
+                    const qDiv = document.createElement('div');
+                    qDiv.style.margin = '20px 0';
+                    qDiv.innerHTML = `
+                        <p><strong>Q${index+1}: ${q.questionText}</strong> (${q.points} pts)</p>
+                        ${renderOptions(q)}
+                    `;
+                    container.appendChild(qDiv);
+                });
+            }
+        }
+
+        function renderOptions(question) {
+            let html = '';
+            const options = question.options; // Assuming JSON array
+            
+            if (question.questionType === 'single-select' || question.questionType === 'true-false') {
+                options.forEach(opt => {
+                    html += `<label><input type="radio" name="q_${question.id}" value="${opt}"> ${opt}</label><br>`;
+                });
+            } else if (question.questionType === 'multi-select') {
+                options.forEach(opt => {
+                    html += `<label><input type="checkbox" name="q_${question.id}" value="${opt}"> ${opt}</label><br>`;
+                });
+            }
+            return html;
+        }
+
+        async function submitContest() {
+            const answers = [];
+            const container = document.getElementById('questions-container');
+            const inputs = container.querySelectorAll('input:checked');
+            
+            // Group by question
+            const answerMap = {};
+            inputs.forEach(input => {
+                const qId = input.name.split('_')[1];
+                if (!answerMap[qId]) answerMap[qId] = [];
+                answerMap[qId].push(input.value);
+            });
+
+            for (const [qId, selected] of Object.entries(answerMap)) {
+                answers.push({
+                    questionId: parseInt(qId),
+                    selectedAnswers: selected
+                });
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/contests/${currentContestId}/submit`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${jwt}` 
+                    },
+                    body: JSON.stringify({ answers })
+                });
+                const data = await res.json();
+                
+                if (data.error) throw data.error;
+                
+                alert(`Submitted! Score: ${data.data.score}`);
+                showDashboard();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        async function viewLeaderboard(id) {
+            const res = await fetch(`${API_URL}/contests/${id}/leaderboard`, {
+                headers: { 'Authorization': `Bearer ${jwt}` }
+            });
+            const data = await res.json();
+            
+            document.getElementById('dashboard-section').classList.add('hidden');
+            document.getElementById('leaderboard-view').classList.remove('hidden');
+            
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = '<h3>Rankings</h3>';
+            
+            if (data.data) {
+                const table = document.createElement('table');
+                table.style.width = '100%';
+                table.innerHTML = `<tr><th>Rank</th><th>User</th><th>Score</th><th>Time (s)</th></tr>`;
+                
+                data.data.forEach(entry => {
+                    table.innerHTML += `
+                        <tr>
+                            <td>${entry.rank}</td>
+                            <td>${entry.username}</td>
+                            <td>${entry.score}</td>
+                            <td>${entry.completionTime}</td>
+                        </tr>
+                    `;
+                });
+                list.appendChild(table);
+            }
+        }
+
+        async function loadHistory() {
+            const res = await fetch(`${API_URL}/user/contests`, {
+                headers: { 'Authorization': `Bearer ${jwt}` }
+            });
+            const data = await res.json();
+            document.getElementById('history-list').innerHTML = `<pre>${JSON.stringify(data.data, null, 2)}</pre>`;
+        }
+
+        async function loadPrizes() {
+            const res = await fetch(`${API_URL}/user/prizes`, {
+                headers: { 'Authorization': `Bearer ${jwt}` }
+            });
+            const data = await res.json();
+            document.getElementById('prizes-list').innerHTML = `<pre>${JSON.stringify(data.data, null, 2)}</pre>`;
+        }
+    </script>
+</body>
+</html>

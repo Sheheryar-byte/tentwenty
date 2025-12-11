@@ -1,0 +1,43 @@
+{
+    "kind": "collectionType",
+    "collectionName": "answers",
+    "info": {
+        "singularName": "answer",
+        "pluralName": "answers",
+        "displayName": "Answer",
+        "description": "User answers to questions"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "userContest": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::user-contest.user-contest",
+            "inversedBy": "answers"
+        },
+        "question": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::question.question",
+            "inversedBy": "answers"
+        },
+        "selectedAnswers": {
+            "type": "json",
+            "required": true
+        },
+        "isCorrect": {
+            "type": "boolean",
+            "default": false
+        },
+        "pointsEarned": {
+            "type": "decimal",
+            "default": 0
+        },
+        "answeredAt": {
+            "type": "datetime"
+        }
+    }
+}

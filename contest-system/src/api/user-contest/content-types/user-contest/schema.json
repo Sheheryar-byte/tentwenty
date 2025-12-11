@@ -1,0 +1,64 @@
+{
+    "kind": "collectionType",
+    "collectionName": "user_contests",
+    "info": {
+        "singularName": "user-contest",
+        "pluralName": "user-contests",
+        "displayName": "UserContest",
+        "description": "Tracks user participation in contests"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "user": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::users-permissions.user"
+        },
+        "contest": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::contest.contest",
+            "inversedBy": "userContests"
+        },
+        "status": {
+            "type": "enumeration",
+            "enum": [
+                "in-progress",
+                "submitted",
+                "completed"
+            ],
+            "default": "in-progress",
+            "required": true
+        },
+        "score": {
+            "type": "decimal",
+            "default": 0
+        },
+        "startedAt": {
+            "type": "datetime"
+        },
+        "submittedAt": {
+            "type": "datetime"
+        },
+        "completionTime": {
+            "type": "integer",
+            "default": 0
+        },
+        "rank": {
+            "type": "integer"
+        },
+        "prizeWon": {
+            "type": "boolean",
+            "default": false
+        },
+        "answers": {
+            "type": "relation",
+            "relation": "oneToMany",
+            "target": "api::answer.answer",
+            "mappedBy": "userContest"
+        }
+    }
+}

@@ -1,0 +1,62 @@
+{
+    "kind": "collectionType",
+    "collectionName": "questions",
+    "info": {
+        "singularName": "question",
+        "pluralName": "questions",
+        "displayName": "Question",
+        "description": "Contest questions with multiple types"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "questionText": {
+            "type": "text",
+            "required": true
+        },
+        "questionType": {
+            "type": "enumeration",
+            "enum": [
+                "single-select",
+                "multi-select",
+                "true-false"
+            ],
+            "required": true
+        },
+        "options": {
+            "type": "json",
+            "required": true
+        },
+        "correctAnswers": {
+            "type": "json",
+            "required": true
+        },
+        "points": {
+            "type": "integer",
+            "default": 1,
+            "required": true
+        },
+        "negativePoints": {
+            "type": "integer",
+            "default": 0
+        },
+        "order": {
+            "type": "integer",
+            "default": 0
+        },
+        "contest": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::contest.contest",
+            "inversedBy": "questions"
+        },
+        "answers": {
+            "type": "relation",
+            "relation": "oneToMany",
+            "target": "api::answer.answer",
+            "mappedBy": "question"
+        }
+    }
+}

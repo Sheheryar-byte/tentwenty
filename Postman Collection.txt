@@ -1,0 +1,136 @@
+Contest Participation System - Walkthrough & Test Scenario
+This document provides a complete guide to testing the Contest Participation System, from setup to prize distribution.
+
+🧪 End-to-End Test Scenario: "Tech Trivia Challenge"
+We will simulate a full lifecycle of a contest involving an Admin setting it up and a User participating.
+
+Prerequisites
+Server running at http://localhost:1337
+Admin user created via Admin Panel (http://localhost:1337/admin)
+Phase 1: Admin Setup (Using Postman or Admin Panel)
+1. Create the Contest Endpoint: POST /api/contests Headers: Authorization: Bearer <admin_jwt> Body:
+
+{
+  "data": {
+    "name": "Tech Trivia Challenge",
+    "description": "Test your tech knowledge!",
+    "startTime": "2024-01-01T10:00:00Z",
+    "endTime": "2025-12-31T10:00:00Z",
+    "accessLevel": "normal",
+    "prizeTitle": "Developer Swag Pack",
+    "prizeDescription": "T-shirt, stickers, and a mug",
+    "prizeValue": 50,
+    "isActive": true
+  }
+}
+Note the 
+id
+ of the created contest (e.g., 1).
+
+2. Add Questions Endpoint: POST /api/questions Headers: Authorization: Bearer <admin_jwt>
+
+Question 1 (Single Select)
+
+{
+  "data": {
+    "contest": 1,
+    "questionText": "What does HTTP stand for?",
+    "questionType": "single-select",
+    "options": ["HyperText Transfer Protocol", "High Transfer Text Protocol", "HyperText Transmission Protocol"],
+    "correctAnswers": ["HyperText Transfer Protocol"],
+    "points": 10,
+    "order": 1
+  }
+}
+Note 
+id
+: let's assume 1
+
+Question 2 (Multi-Select)
+
+{
+  "data": {
+    "contest": 1,
+    "questionText": "Select all JavaScript frameworks",
+    "questionType": "multi-select",
+    "options": ["React", "Django", "Vue", "Laravel"],
+    "correctAnswers": ["React", "Vue"],
+    "points": 20,
+    "order": 2
+  }
+}
+Note 
+id
+: let's assume 2
+
+Question 3 (True/False)
+
+{
+  "data": {
+    "contest": 1,
+    "questionText": "Node.js is single-threaded.",
+    "questionType": "true-false",
+    "options": ["True", "False"],
+    "correctAnswers": ["True"],
+    "points": 5,
+    "order": 3
+  }
+}
+Note 
+id
+: let's assume 3
+
+Phase 2: User Participation
+1. Register a User Endpoint: POST /api/auth/local/register Body:
+
+{
+  "username": "contestant_one",
+  "email": "contestant@example.com",
+  "password": "SecurePassword123"
+}
+Response: You will receive a JWT token. Save this as USER_TOKEN.
+
+2. List Available Contests Endpoint: GET /api/contests Headers: Authorization: Bearer USER_TOKEN Verify: You should see "Tech Trivia Challenge" in the list.
+
+3. Join the Contest Endpoint: POST /api/contests/1/join Headers: Authorization: Bearer USER_TOKEN Response: "Successfully joined the contest"
+
+4. Submit Answers Endpoint: POST /api/contests/1/submit Headers: Authorization: Bearer USER_TOKEN Body:
+
+{
+  "answers": [
+    {
+      "questionId": 1,
+      "selectedAnswers": ["HyperText Transfer Protocol"]
+    },
+    {
+      "questionId": 2,
+      "selectedAnswers": ["React", "Vue"]
+    },
+    {
+      "questionId": 3,
+      "selectedAnswers": ["False"] 
+    }
+  ]
+}
+Note: We intentionally answered Question 3 incorrectly ("False" instead of "True"). Expected Result:
+
+Q1: Correct (+10 points)
+Q2: Correct (+20 points)
+Q3: Incorrect (0 points)
+Total Score: 30
+Phase 3: Verification & Results
+1. Check Leaderboard Endpoint: GET /api/contests/1/leaderboard Headers: Authorization: Bearer USER_TOKEN Verify:
+
+User contestant_one is Rank 1.
+Score is 30.
+2. Check Prizes Endpoint: GET /api/user/prizes Headers: Authorization: Bearer USER_TOKEN Verify:
+
+Since contestant_one is Rank 1, they should see "Developer Swag Pack" listed.
+3. Claim Prize Endpoint: POST /api/prizes/<prize_id>/claim Headers: Authorization: Bearer USER_TOKEN Verify: Prize status changes to claimed: true.
+
+🛠️ Troubleshooting
+403 Forbidden: Check if you are using the correct JWT token (Admin vs User).
+429 Too Many Requests: You hit the rate limit. Wait 15 minutes or restart the server to clear memory.
+Contest not found: Ensure the 
+id
+ in the URL matches the created contest ID.

@@ -1,0 +1,43 @@
+{
+    "kind": "collectionType",
+    "collectionName": "prizes",
+    "info": {
+        "singularName": "prize",
+        "pluralName": "prizes",
+        "displayName": "Prize",
+        "description": "Prizes awarded to users"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "user": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::users-permissions.user"
+        },
+        "contest": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::contest.contest"
+        },
+        "prizeTitle": {
+            "type": "string",
+            "required": true
+        },
+        "prizeDescription": {
+            "type": "text"
+        },
+        "prizeValue": {
+            "type": "decimal"
+        },
+        "awardedAt": {
+            "type": "datetime"
+        },
+        "claimed": {
+            "type": "boolean",
+            "default": false
+        }
+    }
+}

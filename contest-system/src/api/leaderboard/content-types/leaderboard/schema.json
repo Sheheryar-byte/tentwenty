@@ -1,0 +1,40 @@
+{
+    "kind": "collectionType",
+    "collectionName": "leaderboards",
+    "info": {
+        "singularName": "leaderboard",
+        "pluralName": "leaderboards",
+        "displayName": "Leaderboard",
+        "description": "Contest leaderboard rankings"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "contest": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::contest.contest",
+            "inversedBy": "leaderboards"
+        },
+        "user": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::users-permissions.user"
+        },
+        "score": {
+            "type": "decimal",
+            "required": true,
+            "default": 0
+        },
+        "rank": {
+            "type": "integer",
+            "required": true
+        },
+        "completionTime": {
+            "type": "integer",
+            "default": 0
+        }
+    }
+}

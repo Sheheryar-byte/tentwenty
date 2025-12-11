@@ -1,0 +1,72 @@
+{
+  "kind": "collectionType",
+  "collectionName": "contests",
+  "info": {
+    "singularName": "contest",
+    "pluralName": "contests",
+    "displayName": "Contest",
+    "description": "Contest management with access levels"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "description": {
+      "type": "text"
+    },
+    "startTime": {
+      "type": "datetime",
+      "required": true
+    },
+    "endTime": {
+      "type": "datetime",
+      "required": true
+    },
+    "accessLevel": {
+      "type": "enumeration",
+      "enum": ["normal", "vip"],
+      "required": true,
+      "default": "normal"
+    },
+    "prizeTitle": {
+      "type": "string"
+    },
+    "prizeDescription": {
+      "type": "text"
+    },
+    "prizeValue": {
+      "type": "decimal"
+    },
+    "maxParticipants": {
+      "type": "integer"
+    },
+    "isActive": {
+      "type": "boolean",
+      "default": true
+    },
+    "questions": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::question.question",
+      "mappedBy": "contest"
+    },
+    "userContests": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::user-contest.user-contest",
+      "mappedBy": "contest"
+    },
+    "leaderboards": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::leaderboard.leaderboard",
+      "mappedBy": "contest"
+    }
+  }
+}
